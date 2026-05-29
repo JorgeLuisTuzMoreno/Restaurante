@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sazón Regional | POS KDS Integrado</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Paleta Verde Agave y Blanco */
+            --brand-color: #1b4332; 
+            --brand-hover: #2d6a4f; 
+            --bg-body: #f8f9fa; 
+            --surface: #ffffff; 
+            --text-main: #212529;
+            --text-muted: #6c757d;
+            
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 4px 12px rgba(27, 67, 50, 0.05);
+            --shadow-md: 0 10px 30px rgba(27, 67, 50, 0.1);
+        }
+
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-body); color: var(--text-main); min-height: 100vh; }
+        .cursor-pointer { cursor: pointer; }
+        .transition-all { transition: all 0.2s ease-in-out; }
+        
+        /* --- AUTH VIEWS --- */
+        .auth-container { height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #f8f9fa 0%, #d8e2dc 100%); }
+        .auth-card { background: var(--surface); padding: 3rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); width: 100%; max-width: 400px; border-top: 5px solid var(--brand-color); }
+
+        /* --- HEADER --- */
+        .app-header { background-color: var(--surface); box-shadow: var(--shadow-sm); padding: 1rem 1.5rem; position: sticky; top: 0; z-index: 1000; }
+
+        /* --- MESAS --- */
+        .table-card { background: var(--surface); border-radius: var(--radius-lg); padding: 1.5rem; text-align: center; box-shadow: var(--shadow-sm); position: relative; border: 1px solid #edf2f4; height: 100%; }
+        .table-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--brand-color); }
+        .status-indicator { width: 12px; height: 12px; border-radius: 50%; position: absolute; top: 15px; right: 15px; }
+        
+        .status-libre .status-indicator { background-color: #2d6a4f; box-shadow: 0 0 8px rgba(45,106,79,0.5); } 
+        .status-esperando .status-indicator { background-color: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.5); } 
+        .status-listo .status-indicator { background-color: #0dcaf0; box-shadow: 0 0 8px rgba(13,202,240,0.5); } 
+        .status-entregado .status-indicator { background-color: #023e8a; box-shadow: 0 0 8px rgba(2,62,138,0.5); } 
+        .status-por_cobrar .status-indicator { background-color: #8e44ad; box-shadow: 0 0 8px rgba(142,68,173,0.5); } 
+
+        /* Tarjeta especial Cocina */
+        .chef-card { border-left: 5px solid #f59e0b; text-align: left; }
+        .chef-list li { padding: 8px 0; border-bottom: 1px dashed #edf2f4; font-weight: 500;}
+        .chef-list li:last-child { border-bottom: none; }
+
+        /* --- ADMIN TABS & DASHBOARD --- */
+        .admin-tabs { display: flex; gap: 10px; margin-bottom: 2rem; border-bottom: 2px solid #edf2f4; padding-bottom: 10px; overflow-x: auto; }
+        .admin-tab { background: transparent; border: none; font-weight: 600; color: var(--text-muted); padding: 0.5rem 1rem; border-radius: var(--radius-md); transition: 0.2s; white-space: nowrap; }
+        .admin-tab.active { background: var(--brand-color); color: white; }
+        .admin-tab:hover:not(.active) { background: #edf2f4; color: var(--brand-color); }
+        
+        .stat-card { background: var(--surface); border-radius: var(--radius-lg); padding: 2rem; border-left: 5px solid var(--brand-color); box-shadow: var(--shadow-sm); z-index: 1; }
+        .stat-icon-bg { position: absolute; right: -15px; bottom: -20px; font-size: 6rem; opacity: 0.05; z-index: -1; color: var(--text-main); }
+        
+        /* --- COMANDA --- */
+        .category-pill { background: var(--surface); border: 1px solid #edf2f4; color: var(--text-muted); border-radius: 50px; padding: 0.5rem 1.2rem; font-weight: 500; margin-right: 0.5rem; }
+        .category-pill.active { background: var(--brand-color); color: white; border-color: var(--brand-color); }
+        
+        .menu-item-card { background: var(--surface); border-radius: var(--radius-md); padding: 1rem; border: 1px solid #edf2f4; display: flex; justify-content: space-between; align-items: center; }
+        .menu-item-card:hover { border-color: var(--brand-color); background-color: #fbfcfa; }
+        .add-btn { background: var(--bg-body); color: var(--brand-color); border: none; width: 40px; height: 40px; border-radius: 50%; }
+        .menu-item-card:hover .add-btn { background: var(--brand-color); color: white; }
+
+        .cart-panel { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); display: flex; flex-direction: column; border: 1px solid #edf2f4; }
+        @media (min-width: 768px) { .cart-panel { height: calc(100vh - 100px); position: sticky; top: 85px; } }
+        .cart-items-container { flex-grow: 1; overflow-y: auto; padding: 1rem; }
+        
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 0; border-bottom: 1px dashed #edf2f4; }
+        .qty-controls button { border: none; background: #edf2f4; border-radius: 6px; width: 28px; height: 28px; color: var(--brand-color); }
+
+        .btn-brand { background-color: var(--brand-color); color: white; border: none; }
+        .btn-brand:hover { background-color: var(--brand-hover); color: white; }
+        
+        .sent-item { background-color: #f8f9fa; border-radius: 8px; padding: 0.5rem; margin-bottom: 0.5rem; border-left: 3px solid #6c757d; }
+        
+        /* Utils */
+        .d-none { display: none !important; }
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 1055; }
+        @keyframes pulseAlert { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .pulse-anim { animation: pulseAlert 1.5s infinite; }
+    </style>
+</head>
+<body>
+
+    <div id="view-login" class="auth-container">
+        <div class="auth-card text-center">
+            <div class="mb-4">
+                <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 65px; height: 65px; background-color: var(--brand-color); color: white;">
+                    <i class="fas fa-hat-cowboy fs-3"></i>
+                </div>
+                <h3 class="fw-bold" style="color: var(--brand-color);">Sazón Regional</h3>
+                <p class="text-muted small">Acceso al sistema central</p>
+            </div>
+            
+            <div class="alert alert-light text-start small border border-light" role="alert">
+                <strong>Demo Accesos:</strong><br>
+                Admin: <code>jefe</code> | <code>123</code><br>
+                Mesero: <code>admin</code> | <code>123</code><br>
+                Cajero: <code>caja</code> | <code>123</code><br>
+                Cocina: <code>cocina</code> | <code>123</code>
+            </div>
+
+            <form onsubmit="handleLogin(event)">
+                <input type="text" id="login-user" class="form-control mb-3 py-2 bg-light border-0" placeholder="Usuario" required>
+                <input type="password" id="login-pass" class="form-control mb-4 py-2 bg-light border-0" placeholder="Contraseña" required>
+                <button type="submit" class="btn btn-brand w-100 py-2 fw-bold mb-3 shadow-sm">Entrar al Sistema</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-content" class="d-none">
+        
+        <header class="app-header d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <div class="rounded p-2 me-2 shadow-sm" style="background-color: var(--brand-color); color: white;">
+                    <i class="fas fa-hat-cowboy"></i>
+                </div>
+                <div>
+                    <h5 class="m-0 fw-bold" style="color: var(--brand-color);">Sazón Regional</h5>
+                    <span id="role-badge" class="badge bg-secondary small">Rol</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="text-end d-none d-sm-block">
+                    <p class="m-0 fw-bold fs-6" id="logged-user-name">Usuario</p>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary border-0" onclick="logout()" title="Cerrar Sesión">
+                    <i class="fas fa-sign-out-alt fs-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="container-fluid p-3 p-md-4">
+            
+            <section id="view-admin" class="d-none">
+                <div class="admin-tabs">
+                    <button class="admin-tab active" onclick="switchAdminTab('dashboard', this)"><i class="fas fa-chart-pie me-2"></i>Dashboard</button>
+                    <button class="admin-tab" onclick="switchAdminTab('users', this)"><i class="fas fa-users me-2"></i>Personal</button>
+                    <button class="admin-tab" onclick="switchAdminTab('menu', this)"><i class="fas fa-utensils me-2"></i>Menú</button>
+                </div>
+
+                <div id="admin-dashboard">
+                    <div class="mb-4">
+                        <h3 class="fw-bold m-0" style="color: var(--brand-color);">Dashboard Operativo</h3>
+                        <p class="text-muted m-0">Métricas y rendimiento del turno actual.</p>
+                    </div>
+                    
+                    <div class="row g-4 mb-4">
+                        <div class="col-12 col-md-4">
+                            <div class="stat-card position-relative overflow-hidden">
+                                <i class="fas fa-dollar-sign stat-icon-bg"></i>
+                                <p class="text-muted fw-bold mb-2 text-uppercase small">Ingresos Brutos</p>
+                                <h1 class="fw-bold m-0" style="color: var(--brand-color);" id="admin-total-sales">$0.00</h1>
+                                <div class="mt-3"><span class="badge bg-success bg-opacity-10 text-success"><i class="fas fa-arrow-up me-1"></i> 12% vs ayer</span></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="stat-card position-relative overflow-hidden" style="border-left-color: #023e8a;">
+                                <i class="fas fa-receipt stat-icon-bg"></i>
+                                <p class="text-muted fw-bold mb-2 text-uppercase small">Mesas Cobradas</p>
+                                <h1 class="fw-bold m-0 text-dark" id="admin-total-orders">0</h1>
+                                <div class="mt-3"><span class="badge bg-primary bg-opacity-10 text-primary"><i class="fas fa-check me-1"></i> Flujo activo</span></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="stat-card position-relative overflow-hidden" style="border-left-color: #f59e0b;">
+                                <i class="fas fa-ticket-alt stat-icon-bg"></i>
+                                <p class="text-muted fw-bold mb-2 text-uppercase small">Ticket Promedio</p>
+                                <h1 class="fw-bold m-0 text-dark" id="admin-avg-ticket">$0.00</h1>
+                                <div class="mt-3"><span class="badge bg-warning bg-opacity-10 text-warning"><i class="fas fa-minus me-1"></i> Estable</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-12 col-lg-6">
+                            <div class="table-card text-start h-100">
+                                <h5 class="fw-bold mb-4">Platillos Estrella</h5>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>Orden de Garnachas</span> <span class="fw-bold">45%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: 45%; background-color: var(--brand-color);"></div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>Pozole Rojo</span> <span class="fw-bold">30%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: 30%; background-color: #023e8a;"></div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span>Agua de Horchata</span> <span class="fw-bold">25%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: 25%; background-color: #f59e0b;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <div class="table-card text-start h-100">
+                                <h5 class="fw-bold mb-4">Notificaciones del Sistema</h5>
+                                <ul class="list-group list-group-flush small">
+                                    <li class="list-group-item px-0 border-light"><i class="fas fa-circle text-success me-2" style="font-size: 8px;"></i> Turno matutino iniciado correctamente.</li>
+                                    <li class="list-group-item px-0 border-light"><i class="fas fa-circle text-warning me-2" style="font-size: 8px;"></i> <strong>Alerta de Inventario:</strong> Masa para garnachas baja.</li>
+                                    <li class="list-group-item px-0 border-light"><i class="fas fa-circle text-primary me-2" style="font-size: 8px;"></i> Chef Pepe ha iniciado sesión en cocina.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-users" class="d-none">
+                    <div class="row g-4">
+                        <div class="col-12 col-lg-4">
+                            <div class="table-card text-start">
+                                <h5 class="fw-bold mb-3" style="color: var(--brand-color);">Registrar Personal</h5>
+                                <form onsubmit="handleAdminRegister(event)">
+                                    <input type="text" id="reg-name" class="form-control mb-3 bg-light border-0" placeholder="Nombre completo" required>
+                                    <input type="text" id="reg-user" class="form-control mb-3 bg-light border-0" placeholder="Usuario de acceso" required>
+                                    <input type="password" id="reg-pass" class="form-control mb-3 bg-light border-0" placeholder="Contraseña" required>
+                                    <select id="reg-role" class="form-select mb-4 bg-light border-0" required>
+                                        <option value="" disabled selected>Seleccionar rol...</option>
+                                        <option value="admin">Administrador</option>
+                                        <option value="mesero">Mesero de Piso</option>
+                                        <option value="cocinero">Cocinero</option>
+                                        <option value="cajero">Cajero Principal</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-brand w-100 fw-bold shadow-sm">Guardar Usuario</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-8">
+                            <div class="table-card text-start">
+                                <h5 class="fw-bold mb-3">Personal Activo</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light"><tr><th>Nombre</th><th>Usuario</th><th>Rol</th></tr></thead>
+                                        <tbody id="admin-users-list"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-menu" class="d-none">
+                    <div class="row g-4">
+                        <div class="col-12 col-lg-4">
+                            <div class="table-card text-start">
+                                <h5 class="fw-bold mb-3" style="color: var(--brand-color);">Añadir Platillo</h5>
+                                <form onsubmit="handleAddProduct(event)">
+                                    <input type="text" id="prod-name" class="form-control mb-3 bg-light border-0" placeholder="Nombre del platillo/bebida" required>
+                                    <input type="number" id="prod-price" class="form-control mb-3 bg-light border-0" placeholder="Precio ($)" min="1" step="0.5" required>
+                                    <select id="prod-cat" class="form-select mb-4 bg-light border-0" required>
+                                        <option value="" disabled selected>Categoría...</option>
+                                        <option value="comida">Comida</option>
+                                        <option value="bebida">Bebida</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-brand w-100 fw-bold shadow-sm">Añadir al Menú</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-8">
+                            <div class="table-card text-start">
+                                <h5 class="fw-bold mb-3">Catálogo Actual</h5>
+                                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light sticky-top"><tr><th>Producto</th><th>Categoría</th><th>Precio</th></tr></thead>
+                                        <tbody id="admin-products-list"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-tables" class="d-none">
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <h2 class="fw-bold m-0" style="color: var(--brand-color);">Plano de Sala</h2>
+                        <p class="text-muted m-0">Estado en tiempo real de tus mesas</p>
+                    </div>
+                    <div class="d-none d-md-flex gap-3 text-muted small fw-medium">
+                        <span><i class="fas fa-circle me-1" style="color: #2d6a4f;"></i> Libre</span>
+                        <span><i class="fas fa-circle text-warning me-1"></i> En Cocina</span>
+                        <span><i class="fas fa-circle text-info me-1"></i> ¡Platillos Listos!</span>
+                        <span><i class="fas fa-circle me-1" style="color: #023e8a;"></i> Servido</span>
+                        <span><i class="fas fa-circle me-1" style="color: #8e44ad;"></i> Cuenta Pedida</span>
+                    </div>
+                </div>
+                <div class="row g-3 g-md-4" id="tables-container"></div>
+            </section>
+
+            <section id="view-cashier" class="d-none">
+                <div class="mb-4">
+                    <h2 class="fw-bold m-0" style="color: var(--brand-color);"><i class="fas fa-cash-register me-2"></i>Caja Principal</h2>
+                    <p class="text-muted m-0">Selecciona una mesa para procesar el cobro</p>
+                </div>
+                <div class="row g-3 g-md-4" id="cashier-container"></div>
+            </section>
+
+            <section id="view-kitchen" class="d-none">
+                <div class="mb-4">
+                    <h2 class="fw-bold m-0" style="color: #f59e0b;"><i class="fas fa-fire me-2"></i>Comandas en Cocina</h2>
+                    <p class="text-muted m-0">Preparar los siguientes pedidos</p>
+                </div>
+                <div class="row g-3 g-md-4" id="kitchen-container"></div>
+            </section>
+
+            <section id="view-order" class="d-none">
+                <button class="btn btn-link text-decoration-none text-muted p-0 mb-3" onclick="returnToTables()">
+                    <i class="fas fa-arrow-left me-2"></i> Volver a Mesas
+                </button>
+
+                <div class="row g-4">
+                    <div class="col-12 col-md-7 col-lg-8">
+                        <h3 class="fw-bold mb-3" id="current-table-title" style="color: var(--brand-color);">Mesa --</h3>
+                        
+                        <div class="d-flex overflow-auto mb-4 pb-2" style="white-space: nowrap;" id="category-filters">
+                            <button class="category-pill active cursor-pointer" onclick="filterMenu('todos', this)">Todos</button>
+                            <button class="category-pill cursor-pointer" onclick="filterMenu('comida', this)">Comida</button>
+                            <button class="category-pill cursor-pointer" onclick="filterMenu('bebida', this)">Bebidas</button>
+                        </div>
+
+                        <div class="row g-3" id="menu-container"></div>
+                    </div>
+
+                    <div class="col-12 col-md-5 col-lg-4">
+                        <div class="cart-panel">
+                            <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center" style="border-radius: var(--radius-lg) var(--radius-lg) 0 0;">
+                                <h5 class="fw-bold m-0" style="color: var(--brand-color);">Cuenta de Mesa</h5>
+                                <span class="badge bg-secondary" id="cart-count">0 items</span>
+                            </div>
+
+                            <div class="cart-items-container" id="cart-items">
+                                <div id="sent-items-container" class="mb-4 d-none">
+                                    <h6 class="text-muted small fw-bold text-uppercase mb-2">Historial de la mesa:</h6>
+                                    <div id="sent-items-list"></div>
+                                </div>
+                                
+                                <div id="new-items-container">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 class="text-muted small fw-bold text-uppercase m-0" id="new-items-title">Nueva orden:</h6>
+                                        <button class="btn btn-link text-muted text-decoration-none p-0 small" onclick="clearCart()" id="btn-clear-cart" style="display: none;">
+                                            <i class="fas fa-trash-alt me-1"></i>Limpiar
+                                        </button>
+                                    </div>
+                                    <div id="new-items-list"></div>
+                                    <div class="text-center text-muted mt-4" id="empty-cart-state">
+                                        <i class="fas fa-concierge-bell fs-2 mb-2 opacity-25"></i>
+                                        <p class="small">Selecciona platillos para agregar.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-4 border-top bg-white" style="border-radius: 0 0 var(--radius-lg) var(--radius-lg);">
+                                <div class="d-flex justify-content-between mb-3 fs-4 fw-bold text-dark">
+                                    <span>Total</span>
+                                    <span id="table-total" style="color: var(--brand-color);">$0.00</span>
+                                </div>
+                                <div id="action-buttons-container" class="d-flex gap-2 flex-column"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: var(--radius-lg);">
+                <div class="modal-header bg-light border-0" style="border-radius: var(--radius-lg) var(--radius-lg) 0 0;">
+                    <h5 class="modal-title fw-bold" id="orderModalTitle" style="color: var(--brand-color);">Detalle de Pedido</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <ul class="list-unstyled mb-0 chef-list" id="orderModalList"></ul>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary w-100" data-bs-dismiss="modal">Cerrar ventana</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="cashierModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: var(--radius-lg);">
+                <div class="modal-header bg-light border-0" style="border-radius: var(--radius-lg) var(--radius-lg) 0 0;">
+                    <h5 class="modal-title fw-bold" id="cashierModalTitle" style="color: var(--brand-color);">Cobro de Mesa</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <ul class="list-unstyled mb-3 chef-list" id="cashierModalList"></ul>
+                    <hr>
+                    <div class="d-flex justify-content-between fs-4 fw-bold text-dark mt-3">
+                        <span>Total a pagar:</span>
+                        <span id="cashierModalTotal" style="color: var(--brand-color);">$0.00</span>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 d-flex gap-2">
+                    <button type="button" class="btn btn-light flex-grow-1 border" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-brand flex-grow-1 shadow-sm" onclick="processPayment()">Cobrar y Liberar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container">
+        <div id="actionToast" class="toast align-items-center text-white border-0" style="background-color: var(--brand-color);" role="alert">
+            <div class="d-flex">
+                <div class="toast-body fw-medium" id="toast-message">Acción completada.</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const currencyFormater = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+        const orderModal = new bootstrap.Modal(document.getElementById('orderModal'));
+        const cashierModal = new bootstrap.Modal(document.getElementById('cashierModal'));
+
+        // --- BD GLOBAL ---
+        const appState = {
+            currentUser: null,
+            totalSales: 0,
+            completedOrders: 0,
+            tableToCharge: null,
+            users: [
+                { name: "Administrador General", user: "jefe", pass: "123", role: "admin" },
+                { name: "Jorge M.", user: "admin", pass: "123", role: "mesero" },
+                { name: "Caja Principal", user: "caja", pass: "123", role: "cajero" },
+                { name: "Chef Pepe", user: "cocina", pass: "123", role: "cocinero" }
+            ],
+            menuData: [
+                { id: 1, name: "Orden de Garnachas", price: 55, cat: "comida" },
+                { id: 2, name: "Picadita Sencilla", price: 18, cat: "comida" },
+                { id: 3, name: "Chileatole Verde", price: 45, cat: "comida" },
+                { id: 4, name: "Enchiladas Suizas", price: 95, cat: "comida" },
+                { id: 5, name: "Tesmole de Res", price: 110, cat: "comida" },
+                { id: 6, name: "Pozole Rojo", price: 105, cat: "comida" },
+                { id: 7, name: "Tacos al Pastor (5)", price: 75, cat: "comida" },
+                { id: 8, name: "Guacamole c/Totopos", price: 65, cat: "comida" },
+                { id: 9, name: "Agua de Horchata", price: 35, cat: "bebida" },
+                { id: 10, name: "Agua de Jamaica", price: 35, cat: "bebida" },
+                { id: 11, name: "Refresco de Cola", price: 25, cat: "bebida" },
+                { id: 12, name: "Café de Olla", price: 25, cat: "bebida" }
+            ],
+            currentTable: null,
+            cart: [], 
+            tables: {
+                1: { status: 'libre', orders: [] }, 2: { status: 'libre', orders: [] },
+                3: { status: 'libre', orders: [] }, 4: { status: 'libre', orders: [] },
+                5: { status: 'libre', orders: [] }, 6: { status: 'libre', orders: [] },
+                7: { status: 'libre', orders: [] }, 8: { status: 'libre', orders: [] }
+            }
+        };
+
+        // --- SISTEMA DE AUTENTICACIÓN ---
+        function switchView(viewId) {
+            document.getElementById('view-login').classList.add('d-none');
+            document.getElementById('app-content').classList.add('d-none');
+            if(viewId !== 'app-content') document.getElementById(viewId).classList.remove('d-none');
+            else document.getElementById('app-content').classList.remove('d-none');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+            const validUser = appState.users.find(u => u.user === user && u.pass === pass);
+            
+            if (validUser) {
+                appState.currentUser = validUser;
+                document.getElementById('logged-user-name').innerText = validUser.name;
+                
+                let badge = document.getElementById('role-badge');
+                if(validUser.role === 'admin') {
+                    badge.innerText = "Administrador"; badge.className = "badge bg-dark ms-2";
+                } else if(validUser.role === 'cocinero') {
+                    badge.innerText = "Cocina"; badge.className = "badge bg-warning text-dark ms-2";
+                } else if(validUser.role === 'cajero') {
+                    badge.innerText = "Caja"; badge.className = "badge text-white ms-2"; badge.style.backgroundColor = "#8e44ad";
+                } else {
+                    badge.innerText = "Piso"; badge.className = "badge bg-secondary ms-2";
+                }
+
+                switchView('app-content');
+                updateRoleView();
+                showToast(`Bienvenido, ${validUser.name}`);
+            } else { showToast('Credenciales incorrectas'); }
+        }
+
+        function logout() {
+            appState.currentUser = null;
+            document.getElementById('login-user').value = '';
+            document.getElementById('login-pass').value = '';
+            switchView('view-login');
+        }
+
+        // --- LÓGICA DE ROLES ---
+        function updateRoleView() {
+            document.getElementById('view-admin').classList.add('d-none');
+            document.getElementById('view-tables').classList.add('d-none');
+            document.getElementById('view-order').classList.add('d-none');
+            document.getElementById('view-kitchen').classList.add('d-none');
+            document.getElementById('view-cashier').classList.add('d-none');
+
+            if(appState.currentUser.role === 'admin') {
+                document.getElementById('view-admin').classList.remove('d-none');
+                updateAdminDashboard();
+                renderAdminUsers();
+                renderAdminProducts();
+            } else if(appState.currentUser.role === 'cocinero') {
+                document.getElementById('view-kitchen').classList.remove('d-none');
+                renderKitchen();
+            } else if(appState.currentUser.role === 'cajero') {
+                document.getElementById('view-cashier').classList.remove('d-none');
+                renderCashier();
+            } else { // Mesero
+                document.getElementById('view-tables').classList.remove('d-none');
+                renderTables();
+            }
+        }
+
+        // --- FUNCIONES CAJERO ---
+        function renderCashier() {
+            const container = document.getElementById('cashier-container');
+            container.innerHTML = '';
+            let hasOccupied = false;
+
+            for (let i = 1; i <= 8; i++) {
+                const table = appState.tables[i];
+                if (table.status !== 'libre') {
+                    hasOccupied = true;
+                    let badge = table.status === 'por_cobrar' ? '<span class="badge bg-danger pulse-anim"><i class="fas fa-bell me-1"></i> Cobrar ahora</span>' : 
+                                table.status === 'entregado' ? '<span class="badge" style="background-color: #023e8a;">Consumo finalizado</span>' : 
+                                '<span class="badge text-dark" style="background-color: #f59e0b;">En consumo</span>';
+                    
+                    let total = table.orders.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+                    container.innerHTML += `
+                        <div class="col-6 col-md-4 col-lg-3">
+                            <div class="table-card status-${table.status} cursor-pointer transition-all d-flex flex-column" onclick="openCashierModal(${i})">
+                                <div class="status-indicator"></div>
+                                <i class="fas fa-receipt fs-1 text-muted opacity-50 mb-3 mt-2"></i>
+                                <h5 class="fw-bold mb-2">Mesa ${i}</h5>
+                                <div>${badge}</div>
+                                <div class="mt-auto pt-3"><h4 class="fw-bold m-0" style="color: var(--brand-color);">${currencyFormater.format(total)}</h4></div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            if(!hasOccupied) {
+                container.innerHTML = `<div class="col-12 text-center text-muted mt-5"><i class="fas fa-check-circle fs-1 mb-3 opacity-25"></i><h5 class="fw-bold">No hay mesas ocupadas</h5><p>Sala vacía por el momento.</p></div>`;
+            }
+        }
+
+        function openCashierModal(tableId) {
+            appState.tableToCharge = tableId;
+            const orders = appState.tables[tableId].orders;
+            document.getElementById('cashierModalTitle').innerText = `Cobro Mesa ${tableId}`;
+            const list = document.getElementById('cashierModalList');
+            list.innerHTML = '';
+            let total = 0;
+            orders.forEach(o => {
+                total += (o.price * o.qty);
+                list.innerHTML += `<li class="d-flex justify-content-between"><span>${o.qty}x ${o.name}</span> <span class="text-muted fw-bold">${currencyFormater.format(o.price * o.qty)}</span></li>`;
+            });
+            document.getElementById('cashierModalTotal').innerText = currencyFormater.format(total);
+            cashierModal.show();
+        }
+
+        function processPayment() {
+            if(!appState.tableToCharge) return;
+            const table = appState.tables[appState.tableToCharge];
+            const total = table.orders.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            
+            appState.totalSales += total;
+            appState.completedOrders++;
+
+            table.status = 'libre';
+            table.orders = []; 
+            
+            showToast(`Mesa ${appState.tableToCharge} cobrada exitosamente`);
+            updateAdminDashboard(); 
+            cashierModal.hide();
+            renderCashier(); 
+        }
+
+        // --- FUNCIONES ADMINISTRADOR ---
+        function switchAdminTab(tabName, btnElement) {
+            document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+            
+            document.getElementById('admin-dashboard').classList.add('d-none');
+            document.getElementById('admin-users').classList.add('d-none');
+            document.getElementById('admin-menu').classList.add('d-none');
+
+            if(tabName === 'dashboard') document.getElementById('admin-dashboard').classList.remove('d-none');
+            if(tabName === 'users') document.getElementById('admin-users').classList.remove('d-none');
+            if(tabName === 'menu') document.getElementById('admin-menu').classList.remove('d-none');
+        }
+
+        function updateAdminDashboard() {
+            document.getElementById('admin-total-sales').innerText = currencyFormater.format(appState.totalSales);
+            document.getElementById('admin-total-orders').innerText = appState.completedOrders;
+            const avgTicket = appState.completedOrders > 0 ? (appState.totalSales / appState.completedOrders) : 0;
+            document.getElementById('admin-avg-ticket').innerText = currencyFormater.format(avgTicket);
+        }
+
+        function handleAdminRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value;
+            const user = document.getElementById('reg-user').value;
+            const pass = document.getElementById('reg-pass').value;
+            const role = document.getElementById('reg-role').value;
+            
+            if(appState.users.find(u => u.user === user)) {
+                alert("El nombre de usuario ya está en uso.");
+                return;
+            }
+            appState.users.push({ name, user, pass, role });
+            showToast('Personal registrado exitosamente');
+            e.target.reset();
+            renderAdminUsers();
+        }
+
+        function renderAdminUsers() {
+            const list = document.getElementById('admin-users-list');
+            list.innerHTML = '';
+            appState.users.forEach(u => {
+                let badgeClass = u.role === 'admin' ? 'bg-dark' : u.role === 'cocinero' ? 'bg-warning text-dark' : u.role === 'cajero' ? 'bg-info text-dark' : 'bg-secondary';
+                list.innerHTML += `
+                    <tr>
+                        <td class="fw-medium">${u.name}</td>
+                        <td><code>${u.user}</code></td>
+                        <td><span class="badge ${badgeClass}">${u.role.toUpperCase()}</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function handleAddProduct(e) {
+            e.preventDefault();
+            const name = document.getElementById('prod-name').value;
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const cat = document.getElementById('prod-cat').value;
+            
+            const newId = appState.menuData.length > 0 ? Math.max(...appState.menuData.map(p => p.id)) + 1 : 1;
+            appState.menuData.push({ id: newId, name, price, cat });
+            
+            showToast('Platillo añadido al menú');
+            e.target.reset();
+            renderAdminProducts();
+        }
+
+        function renderAdminProducts() {
+            const list = document.getElementById('admin-products-list');
+            list.innerHTML = '';
+            appState.menuData.forEach(p => {
+                let badgeColor = p.cat === 'comida' ? 'bg-success' : 'bg-info text-dark';
+                list.innerHTML += `
+                    <tr>
+                        <td class="fw-medium">${p.name}</td>
+                        <td><span class="badge ${badgeColor}">${p.cat}</span></td>
+                        <td class="fw-bold">${currencyFormater.format(p.price)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- RENDERIZADO MESERO ---
+        function renderTables() {
+            const container = document.getElementById('tables-container');
+            container.innerHTML = '';
+            
+            for (let i = 1; i <= 8; i++) {
+                const table = appState.tables[i];
+                let badge = table.status === 'libre' ? '<span class="badge" style="background-color: #2d6a4f;">Libre</span>' : 
+                            table.status === 'esperando' ? '<span class="badge text-dark" style="background-color: #f59e0b;">En Cocina</span>' : 
+                            table.status === 'listo' ? '<span class="badge text-dark" style="background-color: #0dcaf0;">¡Orden Lista!</span>' : 
+                            table.status === 'entregado' ? '<span class="badge" style="background-color: #023e8a;">Servida</span>' :
+                            '<span class="badge" style="background-color: #8e44ad;">Cuenta Pedida</span>';
+                            
+                let iconClass = table.status === 'libre' ? 'fa-chair' : 'fa-users';
+                
+                let verPedidoBtn = table.orders.length > 0 
+                    ? `<button class="btn btn-sm btn-outline-secondary mt-3 w-100 fw-bold" onclick="event.stopPropagation(); showOrderModal(${i})"><i class="fas fa-eye me-1"></i> Ver pedido</button>` 
+                    : '<div style="height:44px; margin-top:1rem;"></div>';
+
+                container.innerHTML += `
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="table-card status-${table.status} cursor-pointer transition-all d-flex flex-column" onclick="openTable(${i})">
+                            <div class="status-indicator"></div>
+                            <i class="fas ${iconClass} fs-1 text-muted opacity-50 mb-3 mt-2"></i>
+                            <h5 class="fw-bold mb-2">Mesa ${i}</h5>
+                            <div>${badge}</div>
+                            <div class="mt-auto">${verPedidoBtn}</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function showOrderModal(tableId) {
+            const orders = appState.tables[tableId].orders;
+            document.getElementById('orderModalTitle').innerText = `Pedido Mesa ${tableId}`;
+            const list = document.getElementById('orderModalList');
+            list.innerHTML = '';
+            orders.forEach(o => {
+                list.innerHTML += `<li class="d-flex justify-content-between"><span>${o.qty}x ${o.name}</span> <span class="text-muted">${currencyFormater.format(o.price * o.qty)}</span></li>`;
+            });
+            orderModal.show();
+        }
+
+        // --- RENDERIZADO COCINERO ---
+        function renderKitchen() {
+            const container = document.getElementById('kitchen-container');
+            container.innerHTML = '';
+            let hasOrders = false;
+
+            for (let i = 1; i <= 8; i++) {
+                const table = appState.tables[i];
+                // Solo renderizamos las mesas que están estrictamente 'esperando' comida
+                if (table.status === 'esperando' && table.orders.length > 0) {
+                    hasOrders = true;
+                    let listHtml = '';
+                    table.orders.forEach(o => {
+                        listHtml += `<li><span class="fw-bold text-dark me-2">${o.qty}x</span> ${o.name}</li>`;
+                    });
+
+                    container.innerHTML += `
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <div class="table-card chef-card">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h4 class="fw-bold m-0 text-dark">Mesa ${i}</h4>
+                                    <i class="fas fa-clock text-warning"></i>
+                                </div>
+                                <ul class="list-unstyled chef-list mb-4">
+                                    ${listHtml}
+                                </ul>
+                                <button class="btn btn-outline-info w-100 fw-bold" onclick="markOrderReady(${i})"><i class="fas fa-bell me-2"></i>¡Orden Lista!</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            if(!hasOrders) {
+                container.innerHTML = `<div class="col-12 text-center text-muted mt-5"><i class="fas fa-check-circle fs-1 mb-3 opacity-25"></i><h5 class="fw-bold">No hay comandas pendientes</h5><p>Cocina despejada por el momento.</p></div>`;
+            }
+        }
+
+        function markOrderReady(tableId) {
+            appState.tables[tableId].status = 'listo';
+            showToast(`Mesa ${tableId} notificada para recoger`);
+            renderKitchen();
+        }
+
+        // --- FILTROS DE MENÚ ---
+        function filterMenu(cat, btnElement) {
+            document.querySelectorAll('.category-pill').forEach(btn => btn.classList.remove('active'));
+            if(btnElement) btnElement.classList.add('active');
+
+            const container = document.getElementById('menu-container');
+            container.innerHTML = '';
+            
+            const filteredData = cat === 'todos' ? appState.menuData : appState.menuData.filter(item => item.cat === cat);
+            
+            filteredData.forEach(item => {
+                container.innerHTML += `
+                    <div class="col-12 col-xl-6">
+                        <div class="menu-item-card cursor-pointer transition-all" onclick="addToCart(${item.id})">
+                            <div>
+                                <h6 class="fw-bold mb-1">${item.name}</h6>
+                                <span class="fw-bold" style="color: var(--brand-color);">${currencyFormater.format(item.price)}</span>
+                            </div>
+                            <button class="add-btn"><i class="fas fa-plus"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- LÓGICA DE ORDENES (MESERO) ---
+        function openTable(tableId) {
+            appState.currentTable = tableId;
+            appState.cart = []; 
+            document.getElementById('current-table-title').innerText = `Mesa ${tableId}`;
+            
+            document.getElementById('view-tables').classList.add('d-none');
+            document.getElementById('view-order').classList.remove('d-none');
+            
+            filterMenu('todos', document.querySelector('.category-pill'));
+            updateOrderUI();
+        }
+
+        function returnToTables() {
+            if(appState.cart.length > 0) {
+                if(!confirm("Tienes platillos sin enviar. ¿Deseas salir y perderlos?")) return;
+            }
+            appState.currentTable = null;
+            appState.cart = [];
+            document.getElementById('view-order').classList.add('d-none');
+            document.getElementById('view-tables').classList.remove('d-none');
+            renderTables();
+        }
+
+        function addToCart(itemId) {
+            const product = appState.menuData.find(p => p.id === itemId);
+            const existing = appState.cart.find(i => i.id === itemId);
+            if (existing) existing.qty += 1;
+            else appState.cart.push({ ...product, qty: 1 });
+            updateOrderUI();
+        }
+
+        function changeQty(itemId, delta) {
+            const itemIndex = appState.cart.findIndex(i => i.id === itemId);
+            if (itemIndex > -1) {
+                appState.cart[itemIndex].qty += delta;
+                if (appState.cart[itemIndex].qty <= 0) appState.cart.splice(itemIndex, 1);
+                updateOrderUI();
+            }
+        }
+
+        function clearCart() {
+            if(appState.cart.length === 0) return;
+            appState.cart = [];
+            updateOrderUI();
+            showToast("Lista de nueva orden vaciada");
+        }
+
+        function updateOrderUI() {
+            const table = appState.tables[appState.currentTable];
+            const sentContainer = document.getElementById('sent-items-container');
+            const sentList = document.getElementById('sent-items-list');
+            const newContainer = document.getElementById('new-items-list');
+            const emptyState = document.getElementById('empty-cart-state');
+            const btnContainer = document.getElementById('action-buttons-container');
+            const btnClear = document.getElementById('btn-clear-cart');
+
+            let tableTotal = 0;
+            let totalItems = 0;
+            
+            sentList.innerHTML = '';
+            if (table.orders.length > 0) {
+                sentContainer.classList.remove('d-none');
+                table.orders.forEach(item => {
+                    tableTotal += (item.price * item.qty);
+                    totalItems += item.qty;
+                    sentList.innerHTML += `
+                        <div class="sent-item d-flex justify-content-between small">
+                            <span>${item.qty}x ${item.name}</span>
+                            <span class="fw-bold">${currencyFormater.format(item.price * item.qty)}</span>
+                        </div>
+                    `;
+                });
+            } else { sentContainer.classList.add('d-none'); }
+
+            newContainer.innerHTML = '';
+            if (appState.cart.length > 0) {
+                emptyState.classList.add('d-none');
+                btnClear.style.display = 'block';
+                appState.cart.forEach(item => {
+                    tableTotal += (item.price * item.qty);
+                    totalItems += item.qty;
+                    newContainer.innerHTML += `
+                        <div class="cart-item">
+                            <div class="w-50"><p class="mb-0 fw-medium small lh-sm">${item.name}</p></div>
+                            <div class="qty-controls d-flex align-items-center gap-1">
+                                <button onclick="changeQty(${item.id}, -1)"><i class="fas fa-minus small"></i></button>
+                                <span class="fw-bold mx-1" style="min-width: 15px; text-align: center;">${item.qty}</span>
+                                <button onclick="changeQty(${item.id}, 1)"><i class="fas fa-plus small"></i></button>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else { 
+                emptyState.classList.remove('d-none'); 
+                btnClear.style.display = 'none'; 
+            }
+
+            document.getElementById('table-total').innerText = currencyFormater.format(tableTotal);
+            document.getElementById('cart-count').innerText = `${totalItems} items`;
+
+            // Lógica de botones para MESERO
+            btnContainer.innerHTML = '';
+            if (appState.cart.length > 0) {
+                btnContainer.innerHTML = `<button class="btn btn-brand w-100 py-3 fw-bold shadow-sm" onclick="sendOrder()"><i class="fas fa-fire me-2"></i> Enviar a Cocina</button>`;
+            } else if (table.status === 'esperando') {
+                btnContainer.innerHTML = `<button class="btn btn-light border w-100 py-3 fw-bold text-muted" disabled><i class="fas fa-fire me-2"></i> Preparando en cocina</button>`;
+            } else if (table.status === 'listo') {
+                btnContainer.innerHTML = `<button class="btn text-dark w-100 py-3 fw-bold shadow-sm" style="background-color: #0dcaf0;" onclick="markDelivered()"><i class="fas fa-check-circle me-2"></i> Marcar como Servido</button>`;
+            } else if (table.status === 'entregado') {
+                btnContainer.innerHTML = `<button class="btn w-100 py-3 fw-bold shadow-sm text-white" style="background-color: #8e44ad;" onclick="requestBill()"><i class="fas fa-file-invoice-dollar me-2"></i> Solicitar Cuenta</button>`;
+            } else if (table.status === 'por_cobrar') {
+                btnContainer.innerHTML = `<button class="btn btn-light border w-100 py-3 fw-bold text-muted" disabled><i class="fas fa-hourglass-half me-2"></i> Esperando cobro en Caja</button>`;
+            }
+        }
+
+        function sendOrder() {
+            const table = appState.tables[appState.currentTable];
+            appState.cart.forEach(cartItem => {
+                const exist = table.orders.find(o => o.id === cartItem.id);
+                if(exist) exist.qty += cartItem.qty;
+                else table.orders.push({...cartItem});
+            });
+            appState.cart = [];
+            table.status = 'esperando'; 
+            showToast('Orden enviada a cocina');
+            returnToTables();
+        }
+
+        function markDelivered() {
+            appState.tables[appState.currentTable].status = 'entregado';
+            showToast('Comida servida en mesa');
+            returnToTables();
+        }
+
+        function requestBill() {
+            appState.tables[appState.currentTable].status = 'por_cobrar';
+            showToast('Cuenta solicitada a caja');
+            returnToTables();
+        }
+
+        function showToast(msg) {
+            const toastEl = document.getElementById('actionToast');
+            document.getElementById('toast-message').innerText = msg;
+            new bootstrap.Toast(toastEl, { delay: 2000 }).show();
+        }
+    </script>
+</body>
+</html>
